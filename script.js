@@ -81,7 +81,39 @@
   })();
 
   // ============ Dynamic GitHub projects ============
+  // Curated descriptions + pinned order for the headline projects (keys are lowercase repo names)
+  const FEATURED = {
+    "mypersonalassistant": {
+      name: "JUGNU – Personal AI Desktop Assistant",
+      description: "Desktop and terminal AI assistant (Python, PySide6, Ollama + Llama 3.2) that runs a local model. I built the original assistant and created and maintain the open-source repo for Winter of Code Social 2026, which now includes offline voice, an encrypted chat vault and multi-format export."
+    },
+    "ai-resume-analyzer": {
+      name: "AI Resume Analyzer",
+      description: "Open-source Flask web app that parses PDF/DOCX resumes, detects skills and gives section-wise scoring, ATS checks and suggestions. I created and maintain it (Winter of Code Social 2026) and have reviewed and merged 50+ contributor pull requests."
+    }
+  };
+  const FEATURED_ORDER = Object.keys(FEATURED);
+
+  function applyFeatured(repo){
+    const f = FEATURED[(repo.name || '').toLowerCase()];
+    return f ? Object.assign({}, repo, f) : repo;
+  }
+
   const FALLBACK_PROJECTS = [
+    {
+      name: FEATURED["mypersonalassistant"].name,
+      description: FEATURED["mypersonalassistant"].description,
+      html_url: `https://github.com/${CONFIG.githubUsername}/MyPersonalAssistant`,
+      language: "Python",
+      stargazers_count: 0
+    },
+    {
+      name: FEATURED["ai-resume-analyzer"].name,
+      description: FEATURED["ai-resume-analyzer"].description,
+      html_url: `https://github.com/${CONFIG.githubUsername}/AI-Resume-Analyzer`,
+      language: "Python",
+      stargazers_count: 0
+    },
     {
       name: "E-Library Website",
       description: "A web-based digital library built with HTML, CSS and JavaScript, letting users browse books across multiple categories.",
@@ -140,7 +172,17 @@
       const data = await res.json();
       const repos = data
         .filter(r => !r.fork)
-        .sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at));
+        .map(applyFeatured)
+        .sort((a, b) => {
+          const ia = FEATURED_ORDER.indexOf((a.html_url.split('/').pop() || '').toLowerCase());
+          const ib = FEATURED_ORDER.indexOf((b.html_url.split('/').pop() || '').toLowerCase());
+          if (ia !== -1 || ib !== -1){
+            if (ia === -1) return 1;
+            if (ib === -1) return -1;
+            return ia - ib;
+          }
+          return new Date(b.updated_at) - new Date(a.updated_at);
+        });
 
       if (repos.length === 0){
         renderProjects(FALLBACK_PROJECTS, 'No public repositories found yet — showing featured projects instead.');
